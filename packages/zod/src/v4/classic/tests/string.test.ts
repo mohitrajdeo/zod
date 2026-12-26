@@ -397,6 +397,31 @@ test("jwt token", () => {
   // type isn't JWT
   const d5 = makeJwt({ typ: "SUP", alg: "HS256" }, { foo: "bar" });
   expect(() => jwt.parse(d5)).toThrow();
+
+  // typ option
+  const explicitJwtTyp = z.jwt({ typ: "JWT" });
+  const atJwt = z.jwt({ typ: "at+jwt" });
+  const atJwtEs256 = z.jwt({ alg: "ES256", typ: "at+jwt" });
+  const d6 = makeJwt({ typ: "at+jwt", alg: "ES256" }, {});
+
+  // matching typ passes
+  explicitJwtTyp.parse(d1);
+  atJwt.parse(d6);
+  atJwtEs256.parse(d6);
+
+  // mismatched typ fails
+  expect(() => explicitJwtTyp.parse(d6)).toThrow();
+  expect(() => atJwt.parse(d1)).toThrow();
+  expect(() => atJwtEs256.parse(makeJwt({ typ: "at+jwt", alg: "RS256" }, {}))).toThrow();
+
+  // missing typ fails when typ option is set
+  expect(() => explicitJwtTyp.parse(d4)).toThrow();
+  expect(() => atJwt.parse(d4)).toThrow();
+
+  // omitted typ preserves existing behavior
+  expect(() => z.jwt().parse(d6)).toThrow();
+  z.jwt().parse(d1);
+  z.jwt().parse(d4);
 });
 
 test("url validations", () => {

@@ -370,6 +370,24 @@ test("z.jwt", () => {
   expect(() => z.parse(a, "hello")).toThrow();
   // wrong type
   expect(() => z.parse(a, 123)).toThrow();
+
+  // typ option
+  const jwtTyp = z.jwt({ typ: "JWT" });
+  const atJwt = z.jwt({ typ: "at+jwt" });
+  const makeMiniJwt = (header: object) =>
+    `${Buffer.from(JSON.stringify(header)).toString("base64url")}.${Buffer.from("{}").toString("base64url")}.sig`;
+  const standardToken = makeMiniJwt({ typ: "JWT", alg: "HS256" });
+  const atJwtToken = makeMiniJwt({ typ: "at+jwt", alg: "HS256" });
+  const noTypToken = makeMiniJwt({ alg: "HS256" });
+
+  expect(z.parse(jwtTyp, standardToken)).toEqual(standardToken);
+  expect(z.parse(atJwt, atJwtToken)).toEqual(atJwtToken);
+  expect(() => z.parse(jwtTyp, atJwtToken)).toThrow();
+  expect(() => z.parse(atJwt, standardToken)).toThrow();
+  expect(() => z.parse(jwtTyp, noTypToken)).toThrow();
+  expect(() => z.parse(atJwt, noTypToken)).toThrow();
+  expect(z.parse(a, noTypToken)).toEqual(noTypToken);
+  expect(() => z.parse(a, atJwtToken)).toThrow();
 });
 
 test("z.hash generic format", () => {
